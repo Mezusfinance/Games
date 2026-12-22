@@ -1,45 +1,46 @@
-# Cidade FPS - Explorer
+# Cidade FPS — Exploração
 
-Jogo FPS (First Person Shooter) de exploração horizontal, otimizado para celular.
+Jogo de **exploração em primeira pessoa** (FPS), feito com motor *raycasting* estilo Wolfenstein 3D, otimizado para rodar no navegador do celular. **Sem inimigos e sem combates** — o foco é explorar a cidade.
 
 ## Como jogar
 
-1. Abra o `index.html` no navegador do celular
-2. Toque em **JOGAR**
-3. Use os botões na tela:
-   - **◀ ▶** para mover
-   - **🔫** para atirar
+1. Abra o `index.html` no navegador (ou-access via GitHub Pages)
+2. Toque em **EXPLORAR**
 
-## Zonas da Cidade
+### Controles (celular)
+- **Joystick virtual (metade esquerda da tela):** andar para frente, trás, lateral
+- **Arraste (metade direita da tela):** olhar ao redor
 
-O jogo possui 4 ambientes diferentes:
+### Controles (desktop)
+- **W/S** ou **↑/↓:** andar
+- **A/D:** lateral
+- **Q/E** ou **←/→:** girar a visão
+- **Mouse arrastado:** olhar ao redor
 
-| Zona | Descrição | Inimigos |
-|------|-----------|----------|
-| **Downtown** | Centro da cidade, prédios altos | Thugs (normais) |
-| **Subúrbios** | Área residencial | Runners (rápidos) |
-| **Industrial** | Zona de fábricas | Brutes (tanques) |
-| **Beira-mar** | Costa/litoral | Ninjas (ágbeis) |
+## Zonas da cidade
 
-## Features
+| Zona | Ambiente |
+|------|----------|
+| **Downtown** | Quarteirões de prédios de tijolo e concreto, ruas de asfalto |
+| **Subúrbios** | Casas de madeira com sebes nos jardins |
+| **Industrial** | Galpões de metal e ferrugem |
+| **Beira-mar** | Areia, quiosques e o mar |
 
-- Controles touch otimizados para mobile
-- 4 zonas com visual e inimigos únicos
-- Sistema de saúde e pontiação
-- Power-ups (vida e dinheiro)
-- Efeitos de partículas
-- Camera com parallax
-- Funciona offline (PWA)
+O HUD mostra o nome da zona ao entrar em cada área, um **minimapa** no canto e o **percentual de exploração** do mapa.
 
-## Technologies
+## Texturas
 
-- HTML5 Canvas 2D
-- Vanilla JavaScript
-- CSS3 (mobile-first)
-- PWA manifest
+- Texturas *pixel art* geradas pelo próprio código (funciona offline).
+- O motor tenta carregar texturas públicas do repositório de exemplos do three.js e mantém as procédurais como *fallback*.
+- Para usar packs **CC0** (Kenney, OpenGameArt, Poly Haven), substitua os geradores em `genTexture()`.
 
-## Running
+## Tecnologia
 
-Simply open `index.html` in any modern browser. No server needed.
+- HTML5 Canvas 2D + raycasting (DDA), JavaScript puro, sem dependências
+- Render em baixa resolução (~400p) escalado com `image-rendering: pixelated` para performance no mobile
+- Sombreamento de paredes por distância com texturas pré-sombreadas
+- PWA manifest para instalação na tela do celular
 
-For mobile: host on GitHub Pages or any static hosting, then access via browser.
+## Rodar
+
+Basta abrir `index.html` no navegador. Para uso no celular, hostar em GitHub Pages ou qualquer hosting estático.

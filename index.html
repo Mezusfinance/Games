@@ -6,869 +6,602 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <link rel="manifest" href="manifest.json">
-    <title>Cidade FPS - Explorer</title>
+    <title>Cidade FPS — Exploração</title>
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            -webkit-tap-highlight-color: transparent;
-        }
-        body {
-            background: #000;
-            overflow: hidden;
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        html, body {
+            width: 100%; height: 100%; overflow: hidden; background: #000;
             font-family: 'Courier New', monospace;
-            color: #0f0;
-            touch-action: none;
-            user-select: none;
+            touch-action: none; user-select: none;
         }
-        #gameContainer {
-            position: relative;
-            width: 100vw;
-            height: 100vh;
-            overflow: hidden;
+        #game {
+            position: absolute; inset: 0; width: 100%; height: 100%;
+            image-rendering: pixelated; display: block;
         }
-        #gameCanvas {
-            display: block;
-            width: 100%;
-            height: 100%;
-            image-rendering: pixelated;
-            image-rendering: -moz-crisp-edges;
-            image-rendering: crisp-edges;
+        #crosshair {
+            position: absolute; left: 50%; top: 50%; width: 6px; height: 6px;
+            margin: -3px 0 0 -3px; border: 1px solid rgba(255,255,255,.35);
+            border-radius: 50%; pointer-events: none;
         }
-        #ui {
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            padding: 10px;
-            pointer-events: none;
-            display: flex;
-            justify-content: space-between;
-            font-size: 14px;
-            text-shadow: 1px 1px 2px #000;
-        }
-        #healthBar {
-            width: 120px;
-            height: 20px;
-            background: #333;
-            border: 2px solid #0f0;
-            position: relative;
-        }
-        #healthFill {
-            height: 100%;
-            background: #0f0;
-            transition: width 0.2s;
-        }
-        #healthText {
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            text-align: center;
-            line-height: 16px;
-            font-size: 12px;
-            color: #000;
-            font-weight: bold;
-        }
-        #zoneInfo {
-            text-align: right;
-        }
-        #zoneName {
-            font-size: 16px;
-            font-weight: bold;
-            color: #ff0;
-        }
-        #score {
-            font-size: 12px;
-            color: #0ff;
-        }
-        #controls {
-            position: absolute;
-            bottom: 20px;
-            left: 20px;
-            right: 20px;
-            display: flex;
-            justify-content: space-between;
+        #topHud {
+            position: absolute; top: 8px; left: 8px; right: 8px;
+            display: flex; justify-content: space-between;
+            color: #0f0; font-size: 12px; text-shadow: 1px 1px 2px #000;
             pointer-events: none;
         }
-        .control-btn {
-            width: 70px;
-            height: 70px;
-            border-radius: 50%;
-            background: rgba(0, 255, 0, 0.2);
-            border: 3px solid #0f0;
-            color: #0f0;
-            font-size: 24px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            pointer-events: auto;
-            touch-action: none;
+        #minimapWrap {
+            position: absolute; top: 34px; right: 8px; width: 118px; height: 118px;
+            border: 2px solid rgba(0,255,0,.5); background: rgba(0,0,0,.45);
         }
-        .control-btn:active {
-            background: rgba(0, 255, 0, 0.5);
+        #minimap { width: 100%; height: 100%; image-rendering: pixelated; display: block; }
+        #zoneBanner {
+            position: absolute; top: 12%; left: 0; right: 0; text-align: center;
+            color: #ff0; font-size: 28px; font-weight: bold;
+            text-shadow: 2px 2px 6px #000; opacity: 0;
+            transition: opacity .6s; pointer-events: none;
         }
-        #shootBtn {
-            background: rgba(255, 0, 0, 0.3);
-            border-color: #f00;
-            color: #f00;
+        #zoneBanner small { display: block; font-size: 13px; color: #fff; margin-top: 6px; }
+        #joyBase {
+            position: absolute; width: 120px; height: 120px; margin: -60px 0 0 -60px;
+            border: 2px solid rgba(255,255,255,.35); border-radius: 50%;
+            background: rgba(0,0,0,.25); display: none; pointer-events: none;
         }
-        #shootBtn:active {
-            background: rgba(255, 0, 0, 0.6);
+        #joyKnob {
+            position: absolute; left: 50%; top: 50%; width: 52px; height: 52px;
+            margin: -26px 0 0 -26px; border-radius: 50%;
+            background: rgba(0,255,0,.45); border: 2px solid rgba(0,255,0,.8);
         }
-        #startScreen, #gameOverScreen {
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: rgba(0, 0, 0, 0.9);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            z-index: 100;
-            text-align: center;
-            padding: 20px;
+        #lookHint {
+            position: absolute; bottom: 10px; left: 0; right: 0; text-align: center;
+            color: rgba(255,255,255,.5); font-size: 11px; pointer-events: none;
         }
-        #startScreen h1, #gameOverScreen h1 {
-            font-size: 32px;
-            color: #0f0;
-            margin-bottom: 20px;
-            text-shadow: 2px 2px 4px #000;
+        .overlay {
+            position: absolute; inset: 0; background: rgba(0,0,0,.92); z-index: 10;
+            display: flex; flex-direction: column; align-items: center;
+            justify-content: center; text-align: center; padding: 24px;
         }
-        #startScreen p, #gameOverScreen p {
-            font-size: 16px;
-            margin-bottom: 10px;
-            color: #0f0;
+        .overlay h1 { color: #0f0; font-size: 34px; margin-bottom: 14px; text-shadow: 2px 2px 6px #000; }
+        .overlay p { color: #0f0; font-size: 15px; margin: 5px 0; max-width: 420px; }
+        .overlay .dim { color: #999; font-size: 13px; line-height: 1.6; }
+        .btn {
+            margin-top: 26px; padding: 14px 44px; font-size: 20px; font-family: inherit;
+            font-weight: bold; background: #0f0; color: #000; border: none; border-radius: 6px;
         }
-        .start-btn {
-            margin-top: 30px;
-            padding: 15px 40px;
-            font-size: 20px;
-            background: #0f0;
-            color: #000;
-            border: none;
-            border-radius: 5px;
-            cursor: pointer;
-            font-family: inherit;
-            font-weight: bold;
-        }
-        .start-btn:active {
-            background: #0a0;
-        }
-        .hidden {
-            display: none !important;
-        }
+        .btn:active { background: #0a0; }
+        .hidden { display: none !important; }
     </style>
 </head>
 <body>
-    <div id="gameContainer">
-        <canvas id="gameCanvas"></canvas>
-        
-        <div id="ui">
-            <div id="healthContainer">
-                <div id="healthBar">
-                    <div id="healthFill"></div>
-                    <div id="healthText">100 HP</div>
-                </div>
-            </div>
-            <div id="zoneInfo">
-                <div id="zoneName">Downtown</div>
-                <div id="score">Score: 0</div>
-            </div>
-        </div>
+    <canvas id="game"></canvas>
+    <div id="crosshair" class="hidden"></div>
+    <div id="topHud" class="hidden">
+        <div id="zoneLabel">Downtown</div>
+        <div id="exploreLabel">Explorado: 0%</div>
+    </div>
+    <div id="minimapWrap" class="hidden"><canvas id="minimap" width="128" height="128"></canvas></div>
+    <div id="zoneBanner"></div>
+    <div id="joyBase"><div id="joyKnob"></div></div>
+    <div id="lookHint" class="hidden">joystick à esquerda para andar · arraste à direita para olhar</div>
 
-        <div id="controls">
-            <div class="control-btn" id="leftBtn">◀</div>
-            <div class="control-btn" id="rightBtn">▶</div>
-            <div class="control-btn" id="shootBtn">🔫</div>
-        </div>
-
-        <div id="startScreen">
-            <h1>CIDADE FPS</h1>
-            <p>Explore a cidade em 4 zonas diferentes</p>
-            <p>•• Downtown • Subúrbios • Industrial • Beira-mar ••</p>
-            <p style="margin-top: 20px;">Use os botões para mover e atirar</p>
-            <p>Sobreviva aos inimigos!</p>
-            <button class="start-btn" id="startBtn">JOGAR</button>
-        </div>
-
-        <div id="gameOverScreen" class="hidden">
-            <h1>GAME OVER</h1>
-            <p id="finalScore">Score: 0</p>
-            <p id="zonesExplored">Zonas exploradas: 0/4</p>
-            <button class="start-btn" id="restartBtn">JOGAR NOVAMENTE</button>
-        </div>
+    <div id="startScreen" class="overlay">
+        <h1>CIDADE FPS</h1>
+        <p>Exploração em primeira pessoa pela cidade.</p>
+        <p class="dim">Sem inimigos. Sem combates. Só explorar.</p>
+        <p class="dim" style="margin-top:14px">
+            Esquerda da tela: joystick para andar<br>
+            Direita da tela: arraste para olhar ao redor
+        </p>
+        <p class="dim">4 zonas: Downtown · Subúrbios · Industrial · Beira-mar</p>
+        <button class="btn" id="startBtn">EXPLORAR</button>
     </div>
 
     <script>
-        // ===== GAME CONSTANTS =====
-        const CANVAS_WIDTH = 800;
-        const CANVAS_HEIGHT = 450;
-        const GROUND_Y = 380;
-        const GRAVITY = 0.5;
-        const PLAYER_SPEED = 4;
-        const BULLET_SPEED = 12;
-        const ENEMY_SPEED = 1.5;
-        const MAX_HEALTH = 100;
-        
-        // Zone definitions - each with different colors and enemy types
-        const ZONES = [
-            { 
-                name: 'Downtown', 
-                start: 0, 
-                end: 2000,
-                skyColor: '#1a1a2e',
-                buildingColor: '#16213e',
-                accentColor: '#0f3460',
-                groundColor: '#0a0a0a',
-                enemyType: 'thug',
-                enemyColor: '#ff4444'
-            },
-            { 
-                name: 'Subúrbios', 
-                start: 2000, 
-                end: 4000,
-                skyColor: '#2d1b4e',
-                buildingColor: '#1a0f2e',
-                accentColor: '#3d2a5e',
-                groundColor: '#1a1a1a',
-                enemyType: 'runner',
-                enemyColor: '#44ff44'
-            },
-            { 
-                name: 'Industrial', 
-                start: 4000, 
-                end: 6000,
-                skyColor: '#4a2a1a',
-                buildingColor: '#2e1a0f',
-                accentColor: '#5e3a2a',
-                groundColor: '#2a2a2a',
-                enemyType: 'brute',
-                enemyColor: '#ff8844'
-            },
-            { 
-                name: 'Beira-mar', 
-                start: 6000, 
-                end: 8000,
-                skyColor: '#0a2a4a',
-                buildingColor: '#0f1a2e',
-                accentColor: '#1a3a5e',
-                groundColor: '#1a2a3a',
-                enemyType: 'ninja',
-                enemyColor: '#44aaff'
-            }
-        ];
-        const TOTAL_WORLD_WIDTH = 8000;
-        
-        // ===== GAME STATE =====
-        let canvas, ctx;
-        let gameRunning = false;
-        let gameOver = false;
-        let score = 0;
-        let zonesExplored = new Set();
-        let currentZone = 0;
-        let cameraX = 0;
-        
-        // Player
-        const player = {
-            x: 100,
-            y: GROUND_Y - 60,
-            width: 40,
-            height: 60,
-            health: MAX_HEALTH,
-            direction: 1,
-            shooting: false,
-            shootCooldown: 0,
-            invincible: 0
-        };
-        
-        // Arrays
-        let bullets = [];
-        let enemies = [];
-        let particles = [];
-        let pickups = [];
-        
-        // Input
-        const keys = {
-            left: false,
-            right: false,
-            shoot: false
-        };
-        
-        // ===== INITIALIZATION =====
-        function init() {
-            canvas = document.getElementById('gameCanvas');
-            ctx = canvas.getContext('2d');
-            resizeCanvas();
-            window.addEventListener('resize', resizeCanvas);
-            setupControls();
-            setupButtons();
-            generateEnemies();
-            generatePickups();
-            gameLoop();
+    'use strict';
+
+    // ===== MAPA =====
+    const MAP_W = 64, MAP_H = 64;
+    const T = { EMPTY: 0, BRICK: 1, CONCRETE: 2, WOOD: 3, HEDGE: 4, METAL: 5, RUST: 6, SANDSTONE: 7, WATER: 8 };
+    const map = new Uint8Array(MAP_W * MAP_H);
+    const idx = (x, y) => x + y * MAP_W;
+
+    function fillRect(x, y, w, h, t) {
+        for (let j = y; j < y + h; j++)
+            for (let i = x; i < x + w; i++)
+                if (i >= 0 && j >= 0 && i < MAP_W && j < MAP_H) map[idx(i, j)] = t;
+    }
+
+    function buildMap() {
+        // Borda externa
+        fillRect(0, 0, MAP_W, 1, T.CONCRETE);
+        fillRect(0, MAP_H - 1, MAP_W, 1, T.CONCRETE);
+        fillRect(0, 0, 1, MAP_H, T.CONCRETE);
+        fillRect(MAP_W - 1, 0, 1, MAP_H, T.CONCRETE);
+
+        // Downtown (NW): quarteirões de prédios com ruas entre eles
+        const cols = [2, 13, 24], rows = [2, 13, 24];
+        for (const by of rows) for (const bx of cols) {
+            const t = ((bx + by) / 11) % 2 === 0 ? T.BRICK : T.CONCRETE;
+            fillRect(bx, by, 7, 7, t);
         }
-        
-        function resizeCanvas() {
-            const container = document.getElementById('gameContainer');
-            canvas.width = container.clientWidth;
-            canvas.height = container.clientHeight;
-            // Maintain aspect ratio internally
-            ctx.imageSmoothingEnabled = false;
-        }
-        
-        function setupButtons() {
-            document.getElementById('startBtn').addEventListener('click', startGame);
-            document.getElementById('restartBtn').addEventListener('click', restartGame);
-        }
-        
-        function setupControls() {
-            const leftBtn = document.getElementById('leftBtn');
-            const rightBtn = document.getElementById('rightBtn');
-            const shootBtn = document.getElementById('shootBtn');
-            
-            const bindHold = (el, key) => {
-                el.addEventListener('touchstart', (e) => { e.preventDefault(); keys[key] = true; }, { passive: false });
-                el.addEventListener('touchend', (e) => { e.preventDefault(); keys[key] = false; }, { passive: false });
-                el.addEventListener('mousedown', (e) => { e.preventDefault(); keys[key] = true; });
-                el.addEventListener('mouseup', (e) => { e.preventDefault(); keys[key] = false; });
-                el.addEventListener('mouseleave', (e) => { keys[key] = false; });
-            };
-            
-            bindHold(leftBtn, 'left');
-            bindHold(rightBtn, 'right');
-            bindHold(shootBtn, 'shoot');
-        }
-        
-        // ===== GAME FLOW =====
-        function startGame() {
-            document.getElementById('startScreen').classList.add('hidden');
-            gameRunning = true;
-            gameOver = false;
-            score = 0;
-            zonesExplored.clear();
-            player.health = MAX_HEALTH;
-            player.x = 100;
-            player.y = GROUND_Y - player.height;
-            bullets = [];
-            enemies = [];
-            particles = [];
-            pickups = [];
-            cameraX = 0;
-            generateEnemies();
-            generatePickups();
-            updateUI();
-        }
-        
-        function restartGame() {
-            document.getElementById('gameOverScreen').classList.add('hidden');
-            startGame();
-        }
-        
-        function endGame() {
-            gameRunning = false;
-            gameOver = true;
-            document.getElementById('finalScore').textContent = 'Score: ' + score;
-            document.getElementById('zonesExplored').textContent = 'Zonas exploradas: ' + zonesExplored.size + '/4';
-            document.getElementById('gameOverScreen').classList.remove('hidden');
-        }
-        
-        // ===== WORLD GENERATION =====
-        function generateEnemies() {
-            enemies = [];
-            // Spawn enemies in each zone
-            ZONES.forEach((zone, zoneIdx) => {
-                const enemyCount = 8 + zoneIdx * 2;
-                for (let i = 0; i < enemyCount; i++) {
-                    const x = zone.start + 200 + Math.random() * (zone.end - zone.start - 400);
-                    enemies.push(createEnemy(x, zone));
-                }
-            });
-        }
-        
-        function createEnemy(x, zone) {
-            const types = {
-                thug: { w: 35, h: 55, hp: 30, speed: ENEMY_SPEED, damage: 10 },
-                runner: { w: 30, h: 50, hp: 20, speed: ENEMY_SPEED * 2, damage: 8 },
-                brute: { w: 50, h: 70, hp: 60, speed: ENEMY_SPEED * 0.7, damage: 20 },
-                ninja: { w: 32, h: 52, hp: 25, speed: ENEMY_SPEED * 1.5, damage: 12 }
-            };
-            const t = types[zone.enemyType] || types.thug;
-            return {
-                x: x,
-                y: GROUND_Y - t.h,
-                width: t.w,
-                height: t.h,
-                hp: t.hp,
-                maxHp: t.hp,
-                speed: t.speed,
-                damage: t.damage,
-                color: zone.enemyColor,
-                zoneIdx: ZONES.indexOf(zone),
-                direction: Math.random() > 0.5 ? 1 : -1,
-                active: true,
-                hitFlash: 0
-            };
-        }
-        
-        function generatePickups() {
-            pickups = [];
-            ZONES.forEach(zone => {
-                for (let i = 0; i < 3; i++) {
-                    pickups.push({
-                        x: zone.start + 300 + Math.random() * (zone.end - zone.start - 600),
-                        y: GROUND_Y - 30,
-                        width: 25,
-                        height: 25,
-                        type: Math.random() > 0.5 ? 'health' : 'ammo',
-                        collected: false
-                    });
-                }
-            });
-        }
-        
-        // ===== GAME LOOP =====
-        function gameLoop() {
-            if (gameRunning && !gameOver) {
-                update();
-            }
-            render();
-            requestAnimationFrame(gameLoop);
-        }
-        
-        function update() {
-            updatePlayer();
-            updateBullets();
-            updateEnemies();
-            updateParticles();
-            updatePickups();
-            updateCamera();
-            updateZone();
-            updateUI();
-        }
-        
-        function updatePlayer() {
-            // Movement
-            if (keys.left) {
-                player.x -= PLAYER_SPEED;
-                player.direction = -1;
-            }
-            if (keys.right) {
-                player.x += PLAYER_SPEED;
-                player.direction = 1;
-            }
-            
-            // Clamp to world bounds
-            player.x = Math.max(0, Math.min(TOTAL_WORLD_WIDTH - player.width, player.x));
-            
-            // Shooting
-            if (player.shootCooldown > 0) player.shootCooldown--;
-            if (keys.shoot && player.shootCooldown <= 0) {
-                shoot();
-                player.shootCooldown = 15;
-            }
-            
-            // Invincibility timer
-            if (player.invincible > 0) player.invincible--;
-        }
-        
-        function shoot() {
-            const bulletX = player.direction === 1 ? player.x + player.width : player.x - 10;
-            bullets.push({
-                x: bulletX,
-                y: player.y + player.height / 2 - 3,
-                width: 10,
-                height: 6,
-                direction: player.direction,
-                speed: BULLET_SPEED
-            });
-        }
-        
-        function updateBullets() {
-            for (let i = bullets.length - 1; i >= 0; i--) {
-                const b = bullets[i];
-                b.x += b.speed * b.direction;
-                
-                // Check collision with enemies
-                let hit = false;
-                for (const enemy of enemies) {
-                    if (!enemy.active) continue;
-                    if (rectCollision(b, enemy)) {
-                        enemy.hp -= 10;
-                        enemy.hitFlash = 10;
-                        if (enemy.hp <= 0) {
-                            enemy.active = false;
-                            score += 100;
-                            createExplosion(enemy.x + enemy.width/2, enemy.y + enemy.height/2, enemy.color);
-                        }
-                        hit = true;
+
+        // Subúrbios (NE): casas de madeira com sebes nos jardins
+        const houses = [[36, 4], [46, 4], [56, 4], [36, 16], [46, 16], [56, 16], [41, 25], [52, 25]];
+        for (const [hx, hy] of houses) fillRect(hx, hy, 4, 4, T.WOOD);
+        const hedges = [[34, 10, 6], [44, 10, 6], [54, 10, 6], [34, 22, 6], [47, 22, 6], [58, 20, 4]];
+        for (const [hx, hy, hw] of hedges) fillRect(hx, hy, hw, 1, T.HEDGE);
+
+        // Industrial (SW): galpões grandes de metal e ferrugem
+        fillRect(2, 36, 12, 10, T.METAL);
+        fillRect(18, 36, 11, 10, T.RUST);
+        fillRect(2, 50, 12, 10, T.RUST);
+        fillRect(18, 50, 11, 10, T.METAL);
+
+        // Beira-mar (SE): areia aberta, quiosques e mar em L no canto
+        fillRect(36, 36, 4, 4, T.SANDSTONE);
+        fillRect(46, 36, 4, 4, T.SANDSTONE);
+        fillRect(36, 46, 4, 4, T.SANDSTONE);
+        fillRect(46, 46, 4, 4, T.SANDSTONE);
+        fillRect(56, 32, 7, 32, T.WATER);
+        fillRect(32, 56, 32, 7, T.WATER);
+    }
+    buildMap();
+
+    let walkableTotal = 0;
+    for (let i = 0; i < map.length; i++) if (map[i] === 0) walkableTotal++;
+    const visited = new Uint8Array(MAP_W * MAP_H);
+    let visitedCount = 0;
+
+    // ===== TEXTURAS =====
+    const TEX_SIZE = 64;
+    const SHADE_LEVELS = 8;
+    const baseTextures = {};
+    const shadedTextures = {};
+
+    function makeCanvas(w, h) {
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        return c;
+    }
+
+    function genTexture(id) {
+        const c = makeCanvas(TEX_SIZE, TEX_SIZE);
+        const g = c.getContext('2d');
+        const img = g.createImageData(TEX_SIZE, TEX_SIZE);
+        const d = img.data;
+        let seed = id * 7919 + 13;
+        const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+        for (let y = 0; y < TEX_SIZE; y++) {
+            for (let x = 0; x < TEX_SIZE; x++) {
+                let r = 0, gg = 0, b = 0;
+                const n = rnd();
+                switch (id) {
+                    case T.BRICK: {
+                        const row = (y / 8) | 0, off = (row % 2) * 8;
+                        if (y % 8 === 0 || (x + off) % 16 === 0) { r = 74; gg = 50; b = 40; }
+                        else { const v = n * 36 - 18; r = 154 + v; gg = 90 + v * 0.6; b = 68 + v * 0.5; }
+                        break;
+                    }
+                    case T.CONCRETE: {
+                        const v = 110 + n * 40 - ((x * 7 + y * 3) % 17 === 0 ? 30 : 0);
+                        r = gg = b = v;
+                        break;
+                    }
+                    case T.WOOD: {
+                        if (x % 16 === 0) { r = 58; gg = 40; b = 26; }
+                        else { const v = n * 24 - 12 + Math.sin(y * 0.35 + x) * 6; r = 106 + v; gg = 74 + v; b = 42 + v * 0.7; }
+                        break;
+                    }
+                    case T.HEDGE: {
+                        const v = n * 50 - 25; r = 42 + v * 0.4; gg = 96 + v; b = 42 + v * 0.4;
+                        break;
+                    }
+                    case T.METAL: {
+                        if (x % 32 === 0 || y % 32 === 0) { r = 44; gg = 52; b = 60; }
+                        else if (x % 32 >= 2 && x % 32 <= 4 && y % 32 >= 2 && y % 32 <= 4) { r = 150; gg = 160; b = 170; }
+                        else { const v = n * 16 - 8; r = 96 + v; gg = 110 + v; b = 124 + v; }
+                        break;
+                    }
+                    case T.RUST: {
+                        const v = n * 70 - 35; r = 138 + v; gg = 92 + v * 0.7; b = 48 + v * 0.4;
+                        break;
+                    }
+                    case T.SANDSTONE: {
+                        const row = (y / 8) | 0, off = (row % 2) * 8;
+                        if (y % 8 === 0 || (x + off) % 16 === 0) { r = 150; gg = 130; b = 100; }
+                        else { const v = n * 24 - 12; r = 194 + v; gg = 168 + v; b = 120 + v; }
+                        break;
+                    }
+                    case T.WATER: {
+                        const w = Math.sin(y * 0.5 + Math.sin(x * 0.18) * 2) * 18;
+                        const v = w + n * 8 - 4; r = 42 + v * 0.3; gg = 96 + v * 0.6; b = 142 + v;
                         break;
                     }
                 }
-                
-                // Remove off-screen or hit bullets
-                if (hit || b.x < cameraX - 100 || b.x > cameraX + canvas.width + 100) {
-                    bullets.splice(i, 1);
-                }
+                const o = (x + y * TEX_SIZE) * 4;
+                d[o] = Math.max(0, Math.min(255, r | 0));
+                d[o + 1] = Math.max(0, Math.min(255, gg | 0));
+                d[o + 2] = Math.max(0, Math.min(255, b | 0));
+                d[o + 3] = 255;
             }
         }
-        
-        function updateEnemies() {
-            for (const enemy of enemies) {
-                if (!enemy.active) continue;
-                if (enemy.hitFlash > 0) enemy.hitFlash--;
-                
-                // Only update enemies near the player
-                const dist = Math.abs(enemy.x - player.x);
-                if (dist > 600) continue;
-                
-                // Move towards player
-                if (enemy.x < player.x) {
-                    enemy.x += enemy.speed;
-                    enemy.direction = 1;
-                } else {
-                    enemy.x -= enemy.speed;
-                    enemy.direction = -1;
-                }
-                
-                // Check collision with player
-                if (rectCollision(enemy, player) && player.invincible <= 0) {
-                    player.health -= enemy.damage;
-                    player.invincible = 30;
-                    if (player.health <= 0) {
-                        player.health = 0;
-                        endGame();
-                    }
-                }
+        g.putImageData(img, 0, 0);
+        return c;
+    }
+
+    function buildShaded(id) {
+        const base = baseTextures[id];
+        const levels = [];
+        for (let l = 0; l < SHADE_LEVELS; l++) {
+            const c = makeCanvas(TEX_SIZE, TEX_SIZE);
+            const g = c.getContext('2d');
+            g.drawImage(base, 0, 0);
+            const dark = l * (0.77 / (SHADE_LEVELS - 1));
+            if (dark > 0) {
+                g.fillStyle = 'rgba(0,0,0,' + dark.toFixed(3) + ')';
+                g.fillRect(0, 0, TEX_SIZE, TEX_SIZE);
+            }
+            levels.push(c);
+        }
+        shadedTextures[id] = levels;
+    }
+
+    function tryPublicTexture(url, id) {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+            const c = makeCanvas(TEX_SIZE, TEX_SIZE);
+            c.getContext('2d').drawImage(img, 0, 0, TEX_SIZE, TEX_SIZE);
+            baseTextures[id] = c;
+            buildShaded(id);
+        };
+        img.onerror = () => { /* mantém a textura procedural */ };
+        img.src = url;
+    }
+
+    for (const id of [T.BRICK, T.CONCRETE, T.WOOD, T.HEDGE, T.METAL, T.RUST, T.SANDSTONE, T.WATER]) {
+        baseTextures[id] = genTexture(id);
+        buildShaded(id);
+    }
+    // Texturas públicas (repositório público de exemplos do three.js); fallback procedural em caso de falha
+    tryPublicTexture('https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/textures/brick_diffuse.jpg', T.BRICK);
+    tryPublicTexture('https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/textures/crate.gif', T.WOOD);
+
+    // ===== ZONAS =====
+    const ZONES = [
+        { name: 'Downtown', sub: 'Prédios e asfalto', sky: ['#241a33', '#4a3a5e'], floor: '#3c3c44', fog: '#4a3a5e' },
+        { name: 'Subúrbios', sub: 'Casas e jardins', sky: ['#274d73', '#7fb3d5'], floor: '#3e5a34', fog: '#7fb3d5' },
+        { name: 'Industrial', sub: 'Galpões e ferrugem', sky: ['#3a2418', '#8a5a32'], floor: '#403830', fog: '#8a5a32' },
+        { name: 'Beira-mar', sub: 'Areia e mar', sky: ['#155e8a', '#87ceeb'], floor: '#c2b280', fog: '#87ceeb' }
+    ];
+    const zoneAt = (x, y) => (y < 32 ? 0 : 2) + (x < 32 ? 0 : 1);
+
+    function shade(hex, percent) {
+        const num = parseInt(hex.slice(1), 16);
+        const amt = Math.round(2.55 * percent);
+        const R = Math.min(255, Math.max(0, (num >> 16) + amt));
+        const G = Math.min(255, Math.max(0, ((num >> 8) & 0xff) + amt));
+        const B = Math.min(255, Math.max(0, (num & 0xff) + amt));
+        return '#' + ((R << 16) | (G << 8) | B).toString(16).padStart(6, '0');
+    }
+
+    // ===== STATE =====
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+    let RENDER_W = 400, RENDER_H = 225;
+    let skyGrad = null, floorGrad = null;
+
+    let posX = 10.5, posY = 28.5;
+    let ang = -Math.PI / 2;
+    let dirX = Math.cos(ang), dirY = Math.sin(ang);
+    let planeX = -dirY * 0.66, planeY = dirX * 0.66;
+
+    let state = 'menu';
+    let currentZone = zoneAt(posX, posY);
+    const joy = { x: 0, y: 0 };
+    const keys = {};
+
+    // ===== RENDER =====
+    function resize() {
+        const aspect = canvas.clientWidth / canvas.clientHeight;
+        let w = 400, h = Math.round(w / aspect);
+        if (h > 300) { h = 300; w = Math.round(h * aspect); }
+        if (w > 560) { w = 560; h = Math.round(w / aspect); }
+        canvas.width = w; canvas.height = h;
+        RENDER_W = w; RENDER_H = h;
+        ctx.imageSmoothingEnabled = false;
+        skyGrad = null; floorGrad = null;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    function render() {
+        const zone = ZONES[currentZone];
+        const horizon = RENDER_H >> 1;
+
+        if (!skyGrad) {
+            skyGrad = ctx.createLinearGradient(0, 0, 0, horizon);
+            skyGrad.addColorStop(0, zone.sky[0]);
+            skyGrad.addColorStop(1, zone.sky[1]);
+        }
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, RENDER_W, horizon);
+
+        if (!floorGrad) {
+            floorGrad = ctx.createLinearGradient(0, horizon, 0, RENDER_H);
+            floorGrad.addColorStop(0, zone.fog);
+            floorGrad.addColorStop(0.3, zone.floor);
+            floorGrad.addColorStop(1, shade(zone.floor, -30));
+        }
+        ctx.fillStyle = floorGrad;
+        ctx.fillRect(0, horizon, RENDER_W, RENDER_H - horizon);
+
+        for (let x = 0; x < RENDER_W; x++) {
+            const cameraX = 2 * x / RENDER_W - 1;
+            const rdx = dirX + planeX * cameraX;
+            const rdy = dirY + planeY * cameraX;
+
+            let mapX = posX | 0, mapY = posY | 0;
+            const deltaX = Math.abs(1 / rdx);
+            const deltaY = Math.abs(1 / rdy);
+            let stepX, stepY, sideDistX, sideDistY;
+
+            if (rdx < 0) { stepX = -1; sideDistX = (posX - mapX) * deltaX; }
+            else { stepX = 1; sideDistX = (mapX + 1 - posX) * deltaX; }
+            if (rdy < 0) { stepY = -1; sideDistY = (posY - mapY) * deltaY; }
+            else { stepY = 1; sideDistY = (mapY + 1 - posY) * deltaY; }
+
+            let side = 0;
+            for (let guard = 0; guard < 128; guard++) {
+                if (sideDistX < sideDistY) { sideDistX += deltaX; mapX += stepX; side = 0; }
+                else { sideDistY += deltaY; mapY += stepY; side = 1; }
+                if (mapX < 0 || mapY < 0 || mapX >= MAP_W || mapY >= MAP_H) break;
+                if (map[idx(mapX, mapY)] !== 0) break;
+            }
+
+            let perp = side === 0 ? sideDistX - deltaX : sideDistY - deltaY;
+            if (perp < 0.0001) perp = 0.0001;
+            const tile = map[idx(mapX, mapY)] || T.CONCRETE;
+
+            let wallX = side === 0 ? posY + perp * rdy : posX + perp * rdx;
+            wallX -= Math.floor(wallX);
+            let texX = (wallX * TEX_SIZE) | 0;
+            if ((side === 0 && rdx > 0) || (side === 1 && rdy < 0)) texX = TEX_SIZE - 1 - texX;
+
+            const lineH = RENDER_H / perp;
+            const drawStart = -lineH / 2 + horizon;
+            let lvl = (perp * 0.35) | 0;
+            if (lvl >= SHADE_LEVELS) lvl = SHADE_LEVELS - 1;
+            const tex = shadedTextures[tile][lvl];
+            ctx.drawImage(tex, texX, 0, 1, TEX_SIZE, x, drawStart, 1, lineH);
+        }
+    }
+
+    // ===== MOVIMENTO / COLISÃO =====
+    function solidAt(x, y) {
+        const tx = x | 0, ty = y | 0;
+        if (tx < 0 || ty < 0 || tx >= MAP_W || ty >= MAP_H) return true;
+        return map[idx(tx, ty)] !== 0;
+    }
+
+    function tryMove(dx, dy) {
+        const r = 0.25;
+        const nx = posX + dx;
+        if (!solidAt(nx - r, posY - r) && !solidAt(nx + r, posY - r) &&
+            !solidAt(nx - r, posY + r) && !solidAt(nx + r, posY + r)) posX = nx;
+        const ny = posY + dy;
+        if (!solidAt(posX - r, ny - r) && !solidAt(posX + r, ny - r) &&
+            !solidAt(posX - r, ny + r) && !solidAt(posX + r, ny + r)) posY = ny;
+    }
+
+    function rotate(delta) {
+        ang += delta;
+        dirX = Math.cos(ang); dirY = Math.sin(ang);
+        planeX = -dirY * 0.66; planeY = dirX * 0.66;
+    }
+
+    function markVisited() {
+        const cx = posX | 0, cy = posY | 0;
+        for (let y = cy - 2; y <= cy + 2; y++) {
+            for (let x = cx - 2; x <= cx + 2; x++) {
+                if (x < 0 || y < 0 || x >= MAP_W || y >= MAP_H) continue;
+                const i = idx(x, y);
+                if (map[i] === 0 && !visited[i]) { visited[i] = 1; visitedCount++; }
             }
         }
-        
-        function updateParticles() {
-            for (let i = particles.length - 1; i >= 0; i--) {
-                const p = particles[i];
-                p.x += p.vx;
-                p.y += p.vy;
-                p.vy += 0.2;
-                p.life--;
-                if (p.life <= 0) {
-                    particles.splice(i, 1);
-                }
-            }
+    }
+
+    let visitTimer = 0, hudTimer = 0;
+    function update(dt) {
+        if (keys.rotateL) rotate(-2.2 * dt);
+        if (keys.rotateR) rotate(2.2 * dt);
+
+        let forward = (keys.fwd ? 1 : 0) - (keys.back ? 1 : 0) - joy.y;
+        let strafe = (keys.strafeR ? 1 : 0) - (keys.strafeL ? 1 : 0) + joy.x;
+        forward = Math.max(-1, Math.min(1, forward));
+        strafe = Math.max(-1, Math.min(1, strafe));
+
+        const speed = 3.0 * dt;
+        const mx = (dirX * forward - dirY * strafe) * speed;
+        const my = (dirY * forward + dirX * strafe) * speed;
+        if (mx !== 0 || my !== 0) tryMove(mx, my);
+
+        visitTimer += dt;
+        if (visitTimer > 0.4) { markVisited(); visitTimer = 0; }
+
+        hudTimer += dt;
+        if (hudTimer > 1) {
+            hudTimer = 0;
+            document.getElementById('exploreLabel').textContent =
+                'Explorado: ' + Math.floor(visitedCount / walkableTotal * 100) + '%';
         }
-        
-        function updatePickups() {
-            for (const pickup of pickups) {
-                if (pickup.collected) continue;
-                if (rectCollision(pickup, player)) {
-                    pickup.collected = true;
-                    if (pickup.type === 'health') {
-                        player.health = Math.min(MAX_HEALTH, player.health + 30);
-                    } else {
-                        score += 50;
-                    }
-                }
-            }
+    }
+
+    // ===== ZONA / HUD =====
+    let bannerTimer = null;
+    function showBanner(zone) {
+        const el = document.getElementById('zoneBanner');
+        el.innerHTML = zone.name + '<small>' + zone.sub + '</small>';
+        el.style.opacity = '1';
+        clearTimeout(bannerTimer);
+        bannerTimer = setTimeout(() => { el.style.opacity = '0'; }, 2400);
+    }
+
+    function checkZone() {
+        const z = zoneAt(posX, posY);
+        if (z !== currentZone) {
+            currentZone = z;
+            skyGrad = null; floorGrad = null;
+            document.getElementById('zoneLabel').textContent = ZONES[z].name;
+            showBanner(ZONES[z]);
         }
-        
-        function updateCamera() {
-            const targetX = player.x - canvas.width / 2;
-            cameraX += (targetX - cameraX) * 0.1;
-            cameraX = Math.max(0, Math.min(TOTAL_WORLD_WIDTH - canvas.width, cameraX));
+    }
+
+    // ===== MINIMAP =====
+    const MM_COLORS = {
+        0: '#1c1c1c', 1: '#9a5a44', 2: '#7a7a7a', 3: '#6a4a2a', 4: '#2e5a2e',
+        5: '#5a6a7a', 6: '#8a5a30', 7: '#c2a878', 8: '#2a5a8a'
+    };
+    const mmBase = makeCanvas(MAP_W, MAP_H);
+    {
+        const g = mmBase.getContext('2d');
+        const img = g.createImageData(MAP_W, MAP_H);
+        for (let i = 0; i < map.length; i++) {
+            const col = parseInt(MM_COLORS[map[i]].slice(1), 16);
+            img.data[i * 4] = (col >> 16) & 0xff;
+            img.data[i * 4 + 1] = (col >> 8) & 0xff;
+            img.data[i * 4 + 2] = col & 0xff;
+            img.data[i * 4 + 3] = 255;
         }
-        
-        function updateZone() {
-            const playerCenter = player.x + player.width / 2;
-            for (let i = 0; i < ZONES.length; i++) {
-                if (playerCenter >= ZONES[i].start && playerCenter < ZONES[i].end) {
-                    if (currentZone !== i) {
-                        currentZone = i;
-                        zonesExplored.add(i);
-                    }
-                    break;
-                }
-            }
-        }
-        
-        function updateUI() {
-            const healthPercent = (player.health / MAX_HEALTH) * 100;
-            document.getElementById('healthFill').style.width = healthPercent + '%';
-            document.getElementById('healthText').textContent = Math.ceil(player.health) + ' HP';
-            document.getElementById('zoneName').textContent = ZONES[currentZone].name;
-            document.getElementById('score').textContent = 'Score: ' + score;
-            
-            const healthFill = document.getElementById('healthFill');
-            if (healthPercent > 50) {
-                healthFill.style.background = '#0f0';
-            } else if (healthPercent > 25) {
-                healthFill.style.background = '#ff0';
+        g.putImageData(img, 0, 0);
+    }
+    const mmCanvas = document.getElementById('minimap');
+    const mmCtx = mmCanvas.getContext('2d');
+    mmCtx.imageSmoothingEnabled = false;
+
+    function drawMinimap() {
+        mmCtx.clearRect(0, 0, 128, 128);
+        mmCtx.drawImage(mmBase, 0, 0, 128, 128);
+        const px = posX / MAP_W * 128, py = posY / MAP_H * 128;
+        mmCtx.strokeStyle = '#0f0';
+        mmCtx.lineWidth = 2;
+        mmCtx.beginPath();
+        mmCtx.moveTo(px, py);
+        mmCtx.lineTo(px + dirX * 10, py + dirY * 10);
+        mmCtx.stroke();
+        mmCtx.fillStyle = '#0f0';
+        mmCtx.beginPath();
+        mmCtx.arc(px, py, 3, 0, 7);
+        mmCtx.fill();
+    }
+
+    // ===== INPUT TOUCH =====
+    const joyBase = document.getElementById('joyBase');
+    const joyKnob = document.getElementById('joyKnob');
+    const JOY_RADIUS = 45;
+    let moveTouchId = null, joyCenterX = 0, joyCenterY = 0;
+    const lookTouches = {};
+
+    function showJoystick(x, y) {
+        joyCenterX = x; joyCenterY = y;
+        joyBase.style.left = x + 'px';
+        joyBase.style.top = y + 'px';
+        joyBase.style.display = 'block';
+        joyKnob.style.transform = 'translate(0,0)';
+    }
+
+    function hideJoystick() {
+        joyBase.style.display = 'none';
+        joy.x = 0; joy.y = 0;
+    }
+
+    canvas.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        const rect = canvas.getBoundingClientRect();
+        for (const t of e.changedTouches) {
+            const x = t.clientX - rect.left;
+            if (x < rect.width * 0.5 && moveTouchId === null) {
+                moveTouchId = t.identifier;
+                showJoystick(t.clientX, t.clientY);
             } else {
-                healthFill.style.background = '#f00';
+                lookTouches[t.identifier] = t.clientX;
             }
         }
-        
-        // ===== EFFECTS =====
-        function createExplosion(x, y, color) {
-            for (let i = 0; i < 15; i++) {
-                particles.push({
-                    x: x,
-                    y: y,
-                    vx: (Math.random() - 0.5) * 8,
-                    vy: (Math.random() - 0.5) * 8 - 2,
-                    life: 30 + Math.random() * 20,
-                    maxLife: 50,
-                    color: color,
-                    size: 3 + Math.random() * 4
-                });
+    }, { passive: false });
+
+    canvas.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        for (const t of e.changedTouches) {
+            if (t.identifier === moveTouchId) {
+                let dx = t.clientX - joyCenterX;
+                let dy = t.clientY - joyCenterY;
+                const len = Math.hypot(dx, dy);
+                if (len > JOY_RADIUS) { dx = dx / len * JOY_RADIUS; dy = dy / len * JOY_RADIUS; }
+                joyKnob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+                joy.x = dx / JOY_RADIUS;
+                joy.y = dy / JOY_RADIUS;
+            } else if (lookTouches[t.identifier] !== undefined) {
+                const dx = t.clientX - lookTouches[t.identifier];
+                lookTouches[t.identifier] = t.clientX;
+                rotate(dx * 0.005);
             }
         }
-        
-        // ===== COLLISION =====
-        function rectCollision(a, b) {
-            return a.x < b.x + b.width && 
-                   a.x + a.width > b.x && 
-                   a.y < b.y + b.height && 
-                   a.y + a.height > b.y;
+    }, { passive: false });
+
+    function endTouch(e) {
+        for (const t of e.changedTouches) {
+            if (t.identifier === moveTouchId) { moveTouchId = null; hideJoystick(); }
+            delete lookTouches[t.identifier];
         }
-        
-        // ===== RENDERING =====
-        function render() {
-            // Clear
-            ctx.fillStyle = '#000';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-            
-            if (!gameRunning && !gameOver) return;
-            
-            const zone = ZONES[currentZone];
-            
-            // Draw sky gradient
-            drawSky(zone);
-            
-            // Draw parallax background buildings
-            drawBackground(zone);
-            
-            // Draw ground
-            drawGround(zone);
-            
-            // Draw pickups
-            drawPickups();
-            
-            // Draw enemies
-            drawEnemies();
-            
-            // Draw player
-            drawPlayer();
-            
-            // Draw bullets
-            drawBullets();
-            
-            // Draw particles
-            drawParticles();
-            
-            // Draw zone transition indicator
-            drawZoneIndicator();
+    }
+    canvas.addEventListener('touchend', endTouch);
+    canvas.addEventListener('touchcancel', endTouch);
+
+    // Mouse (desktop): arrastar para olhar
+    let mouseDown = false, mouseX = 0;
+    canvas.addEventListener('mousedown', (e) => { mouseDown = true; mouseX = e.clientX; });
+    window.addEventListener('mouseup', () => { mouseDown = false; });
+    window.addEventListener('mousemove', (e) => {
+        if (!mouseDown) return;
+        rotate((e.clientX - mouseX) * 0.005);
+        mouseX = e.clientX;
+    });
+
+    // Teclado (desktop)
+    const keyMap = {
+        KeyW: 'fwd', ArrowUp: 'fwd', KeyS: 'back', ArrowDown: 'back',
+        KeyA: 'strafeL', KeyD: 'strafeR',
+        KeyQ: 'rotateL', ArrowLeft: 'rotateL', KeyE: 'rotateR', ArrowRight: 'rotateR'
+    };
+    window.addEventListener('keydown', (e) => { if (keyMap[e.code]) keys[keyMap[e.code]] = true; });
+    window.addEventListener('keyup', (e) => { if (keyMap[e.code]) keys[keyMap[e.code]] = false; });
+
+    // ===== LOOP =====
+    let lastT = performance.now();
+    function loop(t) {
+        const dt = Math.min((t - lastT) / 1000, 0.05);
+        lastT = t;
+        if (state === 'playing') {
+            update(dt);
+            checkZone();
         }
-        
-        function drawSky(zone) {
-            const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
-            gradient.addColorStop(0, zone.skyColor);
-            gradient.addColorStop(1, shadeColor(zone.skyColor, -30));
-            ctx.fillStyle = gradient;
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-        }
-        
-        function drawBackground(zone) {
-            const offset = cameraX * 0.3;
-            ctx.fillStyle = zone.buildingColor;
-            
-            // Draw buildings with parallax
-            for (let i = 0; i < 20; i++) {
-                const bx = ((i * 150 - offset) % (canvas.width + 300)) - 150;
-                const bh = 100 + (i * 37) % 150;
-                const bw = 80 + (i * 23) % 60;
-                ctx.fillRect(bx, GROUND_Y - bh - 50, bw, bh + 50);
-                
-                // Windows
-                ctx.fillStyle = zone.accentColor;
-                for (let wy = 0; wy < bh - 20; wy += 30) {
-                    for (let wx = 0; wx < bw - 15; wx += 25) {
-                        if ((i + wy + wx) % 3 !== 0) {
-                            ctx.fillRect(bx + wx + 8, GROUND_Y - bh - 40 + wy, 10, 15);
-                        }
-                    }
-                }
-                ctx.fillStyle = zone.buildingColor;
-            }
-        }
-        
-        function drawGround(zone) {
-            ctx.fillStyle = zone.groundColor;
-            ctx.fillRect(0, GROUND_Y, canvas.width, canvas.height - GROUND_Y);
-            
-            // Ground detail
-            ctx.fillStyle = shadeColor(zone.groundColor, 20);
-            const offset = cameraX % 50;
-            for (let x = -offset; x < canvas.width; x += 50) {
-                ctx.fillRect(x, GROUND_Y, 2, canvas.height - GROUND_Y);
-            }
-        }
-        
-        function drawPlayer() {
-            const screenX = player.x - cameraX;
-            if (screenX < -100 || screenX > canvas.width + 100) return;
-            
-            // Flicker when invincible
-            if (player.invincible > 0 && player.invincible % 4 < 2) return;
-            
-            ctx.save();
-            ctx.translate(screenX + player.width / 2, player.y);
-            ctx.scale(player.direction, 1);
-            
-            // Body
-            ctx.fillStyle = '#4488ff';
-            ctx.fillRect(-player.width/2, 0, player.width, player.height * 0.6);
-            
-            // Head
-            ctx.fillStyle = '#ffccaa';
-            ctx.beginPath();
-            ctx.arc(0, -10, 12, 0, Math.PI * 2);
-            ctx.fill();
-            
-            // Legs
-            ctx.fillStyle = '#333366';
-            ctx.fillRect(-player.width/2 + 5, player.height * 0.6, 12, player.height * 0.4);
-            ctx.fillRect(player.width/2 - 17, player.height * 0.6, 12, player.height * 0.4);
-            
-            // Gun
-            if (keys.shoot || player.shootCooldown > 5) {
-                ctx.fillStyle = '#666';
-                ctx.fillRect(player.width/2 - 5, player.height * 0.3, 25, 8);
-            }
-            
-            ctx.restore();
-        }
-        
-        function drawEnemies() {
-            for (const enemy of enemies) {
-                if (!enemy.active) continue;
-                const screenX = enemy.x - cameraX;
-                if (screenX < -100 || screenX > canvas.width + 100) continue;
-                
-                ctx.save();
-                ctx.translate(screenX + enemy.width / 2, enemy.y);
-                ctx.scale(enemy.direction, 1);
-                
-                // Flash white when hit
-                ctx.fillStyle = enemy.hitFlash > 0 ? '#fff' : enemy.color;
-                ctx.fillRect(-enemy.width/2, 0, enemy.width, enemy.height * 0.7);
-                
-                // Head
-                ctx.fillStyle = enemy.hitFlash > 0 ? '#fff' : shadeColor(enemy.color, -40);
-                ctx.beginPath();
-                ctx.arc(0, -8, 10, 0, Math.PI * 2);
-                ctx.fill();
-                
-                // Eyes
-                ctx.fillStyle = '#ff0';
-                ctx.fillRect(-6, -12, 4, 4);
-                ctx.fillRect(2, -12, 4, 4);
-                
-                // Health bar
-                if (enemy.hp < enemy.maxHp) {
-                    const hpPercent = enemy.hp / enemy.maxHp;
-                    ctx.fillStyle = '#333';
-                    ctx.fillRect(-enemy.width/2, -25, enemy.width, 4);
-                    ctx.fillStyle = hpPercent > 0.5 ? '#0f0' : hpPercent > 0.25 ? '#ff0' : '#f00';
-                    ctx.fillRect(-enemy.width/2, -25, enemy.width * hpPercent, 4);
-                }
-                
-                ctx.restore();
-            }
-        }
-        
-        function drawBullets() {
-            ctx.fillStyle = '#ff0';
-            for (const b of bullets) {
-                const screenX = b.x - cameraX;
-                ctx.fillRect(screenX, b.y, b.width, b.height);
-                // Trail
-                ctx.fillStyle = 'rgba(255, 255, 0, 0.5)';
-                ctx.fillRect(screenX - b.direction * 10, b.y + 2, 10, 2);
-                ctx.fillStyle = '#ff0';
-            }
-        }
-        
-        function drawPickups() {
-            for (const pickup of pickups) {
-                if (pickup.collected) continue;
-                const screenX = pickup.x - cameraX;
-                if (screenX < -50 || screenX > canvas.width + 50) continue;
-                
-                const bob = Math.sin(Date.now() * 0.005 + pickup.x) * 5;
-                ctx.save();
-                ctx.translate(screenX + pickup.width/2, pickup.y + bob);
-                
-                if (pickup.type === 'health') {
-                    ctx.fillStyle = '#f44';
-                    ctx.fillRect(-10, -10, 20, 20);
-                    ctx.fillStyle = '#fff';
-                    ctx.fillRect(-3, -7, 6, 14);
-                    ctx.fillRect(-7, -3, 14, 6);
-                } else {
-                    ctx.fillStyle = '#ff0';
-                    ctx.fillRect(-10, -10, 20, 20);
-                    ctx.fillStyle = '#000';
-                    ctx.font = 'bold 14px monospace';
-                    ctx.textAlign = 'center';
-                    ctx.fillText('$', 0, 5);
-                }
-                ctx.restore();
-            }
-        }
-        
-        function drawParticles() {
-            for (const p of particles) {
-                const screenX = p.x - cameraX;
-                const alpha = p.life / p.maxLife;
-                ctx.fillStyle = p.color;
-                ctx.globalAlpha = alpha;
-                ctx.fillRect(screenX, p.y, p.size, p.size);
-            }
-            ctx.globalAlpha = 1;
-        }
-        
-        function drawZoneIndicator() {
-            // Show zone name briefly when entering a new zone
-            const playerCenter = player.x + player.width / 2;
-            for (let i = 0; i < ZONES.length; i++) {
-                const zone = ZONES[i];
-                const distToStart = Math.abs(playerCenter - zone.start);
-                if (distToStart < 200) {
-                    ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
-                    ctx.fillRect(canvas.width/2 - 150, 80, 300, 50);
-                    ctx.fillStyle = '#ff0';
-                    ctx.font = 'bold 24px monospace';
-                    ctx.textAlign = 'center';
-                    ctx.fillText('→ ' + zone.name + ' ←', canvas.width/2, 112);
-                }
-            }
-        }
-        
-        // ===== UTILS =====
-        function shadeColor(color, percent) {
-            const num = parseInt(color.replace('#', ''), 16);
-            const amt = Math.round(2.55 * percent);
-            const R = (num >> 16) + amt;
-            const G = (num >> 8 & 0x00FF) + amt;
-            const B = (num & 0x0000FF) + amt;
-            return '#' + (0x1000000 + (R < 255 ? R < 1 ? 0 : R : 255) * 0x10000 + 
-                (G < 255 ? G < 1 ? 0 : G : 255) * 0x100 + 
-                (B < 255 ? B < 1 ? 0 : B : 255)).toString(16).slice(1);
-        }
-        
-        // ===== START =====
-        window.addEventListener('load', init);
+        render();
+        if (state === 'playing') drawMinimap();
+        requestAnimationFrame(loop);
+    }
+
+    // ===== START =====
+    document.getElementById('startBtn').addEventListener('click', () => {
+        state = 'playing';
+        document.getElementById('startScreen').classList.add('hidden');
+        for (const id of ['crosshair', 'topHud', 'minimapWrap', 'lookHint'])
+            document.getElementById(id).classList.remove('hidden');
+        document.getElementById('zoneLabel').textContent = ZONES[currentZone].name;
+        showBanner(ZONES[currentZone]);
+        markVisited();
+        setTimeout(() => document.getElementById('lookHint').classList.add('hidden'), 8000);
+    });
+
+    requestAnimationFrame(loop);
     </script>
 </body>
 </html>

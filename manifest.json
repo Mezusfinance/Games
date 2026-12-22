@@ -1,7 +1,7 @@
 {
-  "name": "Cidade FPS - Explorer",
+  "name": "Cidade FPS — Exploração",
   "short_name": "CidadeFPS",
-  "description": "Jogo FPS de exploração horizontal por uma cidade com 4 zonas",
+  "description": "FPS de exploração em primeira pessoa por uma cidade com 4 zonas. Sem inimigos, só explorar.",
   "start_url": "./index.html",
   "display": "fullscreen",
   "orientation": "landscape",

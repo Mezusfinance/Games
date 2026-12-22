@@ -1,0 +1,11 @@
+{
+  "name": "Cidade FPS - Explorer",
+  "short_name": "CidadeFPS",
+  "description": "Jogo FPS de exploração horizontal por uma cidade com 4 zonas",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#000000",
+  "theme_color": "#00ff00",
+  "icons": []
+}
